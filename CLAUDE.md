@@ -43,7 +43,7 @@ Original vision (from the product owner) — full feature wishlist:
 | First user | **The product owner, on their own route** (10–25 stops/day, self-planned) |
 | Platform | **Android only** for the first version |
 | Must-win feature | **Best stop order**, meaning least drive time |
-| Navigation | **Turn-by-turn directions inside the app**, no hand-off to another maps app |
+| Navigation | **Google Maps app with automatic return**: Maps gives directions, our app reopens on arrival (replaces in-app directions) |
 | Day changes | **One-tap reorder of remaining stops** from the current location |
 | Reports | **Sent to a boss/office after each stop**, via the phone's own text/email |
 | ORS API key | **Each user enters their own**; revisit before anyone else gets the app |
@@ -59,7 +59,8 @@ them without explicit discussion.
 
 Validated only when a single user, on a single device, with zero recurring map
 cost, can: create a recurring route, optimize it, drive it, and file a photo
-report for every stop — all without leaving the app.
+report for every stop — without ever typing an address into, or manually switching
+back from, Google Maps.
 
 ---
 
@@ -70,9 +71,14 @@ report for every stop — all without leaving the app.
 - **Route Optimization**: one tap produces the stop order with the least drive
   time from ORS's vehicle-routing solver.
 - **Optimized Route View**: map + numbered stop list; tap a stop to navigate.
-- **In-App Navigation**: turn-by-turn directions inside the app: route line, live position,
-  next-turn instruction, voice prompts, and rerouting after a missed turn. No live
-  traffic. Do not hand off to Google Maps/Waze.
+- **Navigation with Automatic Return**:
+  1. Tapping Start opens Google Maps already navigating to the next stop only.
+  2. Our app tracks location in the background (foreground service) and detects
+     arrival itself: near the next stop and stopped moving.
+  3. On arrival our app comes to the front with that stop's report open. This needs
+     the user-granted "Display over other apps" permission. Fallback: an "Arrived"
+     notification to tap, plus an "I'm here" button.
+  4. "Save & go to next stop" opens Google Maps for the next stop.
 - **Reorder Remaining Stops**: when a stop is added or cancelled mid-day, one tap
   keeps finished stops and re-optimizes the rest from the current location. Needs
   signal; the existing order stays usable without it.
@@ -92,8 +98,10 @@ report for every stop — all without leaving the app.
 ## 5. Out of scope for MVP (deferred)
 
 - Shortest, Avoid Tolls, Avoid Highways, and per-stop time windows.
-- Live traffic and automatic (traffic-triggered) re-optimization. **Important caveat:** ORS uses
-  OpenStreetMap data and has **no real-time traffic**. Live traffic is a v2
+- Turn-by-turn directions built into our app.
+- Traffic-aware stop ordering and automatic (traffic-triggered) re-optimization. Google Maps
+  uses live traffic while driving, but our stop order does not. **Important caveat:** ORS uses
+  OpenStreetMap data and has **no real-time traffic**. Traffic-aware ordering is a v2
   concern (needs Google/Mapbox traffic or a hybrid) and must NOT block MVP.
 - Customer portal, payments, and the boss/worker portal.
 - Automated SMS, calls, and weather-triggered cancel/reschedule.
@@ -128,9 +136,10 @@ report for every stop — all without leaving the app.
 
 - **Maps & optimization**: OpenRouteService — geocoding + routing + `/optimization`
   VRP endpoint. Start on the public API; self-host the Docker image later for
-  cost/scale.
-- **Client**: Android app. Framework not chosen yet; it must support GPS tracking
-  and voice prompts while driving.
+  cost/scale. Use the `api.heigit.org` host; the old `api.openrouteservice.org` was
+  reportedly shut off in November 2026.
+- **Client**: Android app. Native Kotlin + Jetpack Compose is recommended but not
+  confirmed; it must support background GPS and reopening over Google Maps.
 - **Storage**: local-first (on-device database, e.g. SQLite) for routes, reports, photos. Add a
   lightweight backend only when sync/portals arrive.
 - **Photos**: stored locally, optional backup when online.
@@ -140,11 +149,13 @@ report for every stop — all without leaving the app.
 ## 9. Phased roadmap
 
 - **MVP** (this repo's first build): driver app. Build order:
+  0. Phone test: a tiny app with 2-3 stops that opens Google Maps and reopens itself on
+     arrival. Go/no-go for the navigation approach.
   1. Enter stops, optimize, view on map, mark done, reorder remaining stops.
-  2. In-app navigation.
+  2. Navigation with automatic return.
   3. Photo reports and sending.
   4. Recurring templates.
-- **v2**: live traffic on active route; weather check + manual cancel/reschedule
+- **v2**: traffic-aware stop ordering; weather check + manual cancel/reschedule
   drafts; automated SMS via Twilio with consent/opt-out.
 - **v3**: customer portal + payments (Stripe); boss portal (push routes to workers,
   view reports); automatic traffic-triggered re-optimization; automated voice calls **last**, with
@@ -155,7 +166,7 @@ report for every stop — all without leaving the app.
 ## 10. Definition of Done (MVP)
 
 - A user can create a recurring route, optimize it, drive it, and file a photo
-  report for every stop without leaving the app, except to send the report.
+  report for every stop without manually switching apps, except to send the report.
 - The route rebuilds correctly when stops or settings change.
 - Reports survive an app restart and offline gaps.
 - The UI is usable by a first-time user with no tutorial.
@@ -164,11 +175,11 @@ report for every stop — all without leaving the app.
 
 ## 11. Open questions (still need answers before/while building)
 
-1. Which Android framework and map/navigation library?
-2. Does the public ORS free tier cover daily optimization plus navigation reroutes?
+1. Which Android phone does the first user have? Battery settings vary by brand.
+2. Does automatic return work reliably on that phone (build step 0)?
 3. Does the boss/office prefer text or email, and to which contact?
 
-Answered: Android only; reports are sent after each stop; no time windows in the
+Answered: the ORS free tier covers one driver (see `reports/`); Android only; reports are sent after each stop; no time windows in the
 MVP; no account, device-local storage.
 
 ---
@@ -185,6 +196,8 @@ MVP decisions that have not been applied to the Google Doc yet.
 
 ## 13. How to work in this repo
 
+- Research: `reports/Best way to build routing app.md`. It assumed in-app directions, so
+  its Google Navigation SDK recommendation is superseded by section 2.
 - Branch: start from `main`; the original `arena/6d52bc0f-routing-app` is merged.
 - Keep `CLAUDE.md` in sync with any new product decisions.
 - No code has been written yet — this is pre-build planning. When starting

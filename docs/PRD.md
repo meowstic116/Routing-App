@@ -21,7 +21,7 @@ The first user is the product owner, on their own self-planned route of 10 to 25
 - Route Builder: add stops by address; each stop auto-geocodes and can carry user-defined custom fields (for example gate code, dog in yard, invoice number).
 - Route Optimization: one tap produces the stop order with the least drive time from OpenRouteService's vehicle-routing solver.
 - Optimized Route View: map plus a numbered stop list; tap a stop to navigate.
-- In-App Navigation: turn-by-turn directions inside the app, with route line, live position, next-turn instruction, voice prompts, and rerouting after a missed turn. No live traffic and no hand-off to another maps app.
+- Navigation with Automatic Return: tapping Start opens Google Maps already navigating to the next stop. Our app tracks location in the background, detects arrival (near the stop and stopped moving), and comes to the front with that stop's report open. "Save & go to next stop" opens Google Maps for the next stop. Needs the user-granted "Display over other apps" permission; the fallbacks are an "Arrived" notification and an "I'm here" button.
 - Reorder Remaining Stops: when a stop is added or cancelled mid-day, one tap keeps finished stops and re-optimizes the rest from the current location. Needs signal; the existing order stays usable without it.
 - Recurring Schedules: save a route as a template with Weekly or Bi-Weekly recurrence and regenerate the stop list on schedule.
 - Stop Execution and Report: open a stop to see its notes, then complete a report with photo upload and free text, pre-filled from an editable Report Preset the user defines once.
@@ -31,7 +31,8 @@ The first user is the product owner, on their own self-planned route of 10 to 25
 
 ## 5. Out of Scope for the MVP
 - Shortest, Avoid Tolls, Avoid Highways, and per-stop time windows.
-- Live traffic and automatic traffic-triggered re-optimization (OpenRouteService uses OpenStreetMap data and has no real-time traffic).
+- Turn-by-turn directions built into our app.
+- Traffic-aware stop ordering and automatic traffic-triggered re-optimization; Google Maps uses live traffic while driving, but our stop order does not (OpenRouteService uses OpenStreetMap data and has no real-time traffic).
 - Customer portal, payments, and the boss or worker portal.
 - Automated SMS, calls, and weather-triggered cancel or reschedule.
 - Multi-user accounts and cross-device sync.
@@ -51,22 +52,22 @@ The first user is the product owner, on their own self-planned route of 10 to 25
 
 ## 8. Technical Foundations (MVP)
 - Maps and optimization: OpenRouteService for geocoding, routing, and the optimization endpoint. Start on the public API; self-host the Docker image later for cost and scale.
-- Client: Android app. Framework not chosen yet; it must support GPS tracking and voice prompts while driving.
+- Client: Android app. Native Kotlin with Jetpack Compose is recommended but not confirmed; it must support background GPS and reopening over Google Maps.
 - Storage: local-first (on-device database such as SQLite) for routes, reports, and photos; add a lightweight backend only when sync or portals arrive.
 - Photos: stored locally, with optional backup when online.
 
 ## 9. Phased Roadmap
-- MVP (this document): driver app. Build order: (1) enter stops, optimize, map, mark done, reorder; (2) in-app navigation; (3) photo reports and sending; (4) recurring templates.
-- Version 2: live traffic on the active route; weather check with manual cancel or reschedule drafts; automated SMS via Twilio with consent and opt-out handling.
+- MVP (this document): driver app. Build order: (0) phone test of automatic return, as a go/no-go; (1) enter stops, optimize, map, mark done, reorder; (2) navigation with automatic return; (3) photo reports and sending; (4) recurring templates.
+- Version 2: traffic-aware stop ordering; weather check with manual cancel or reschedule drafts; automated SMS via Twilio with consent and opt-out handling.
 - Version 3: customer portal and payments via Stripe; boss portal to push routes to workers and view reports; automatic traffic-triggered re-optimization; automated voice calls last, with full TCPA compliance.
 
 ## 10. Definition of Done (MVP)
-- A user can create a recurring route, optimize it, drive it, and file a photo report for every stop without leaving the app, except to send the report.
+- A user can create a recurring route, optimize it, drive it, and file a photo report for every stop without manually switching apps, except to send the report.
 - The route rebuilds correctly when stops or settings change.
 - Reports survive an app restart and offline gaps.
 - The UI is usable by a first-time user with no tutorial.
 
 ## 11. Open Questions
-- Which Android framework and map/navigation library?
-- Does the public OpenRouteService free tier cover daily optimization plus navigation reroutes?
+- Which Android phone does the first user have? Battery settings vary by brand.
+- Does automatic return work reliably on that phone (build step 0)?
 - Does the boss or office prefer text or email, and to which contact?
