@@ -40,6 +40,13 @@ Original vision (from the product owner) — full feature wishlist:
 | Service vertical | **Generic / customizable** for any home-visit business model |
 | MVP scope | **Driver app only** — optimize + report + recurring templates |
 | Maps / optimization | **OpenRouteService (ORS)** — free, self-hostable, built-in VRP solver |
+| First user | **The product owner, on their own route** (10–25 stops/day, self-planned) |
+| Platform | **Android only** for the first version |
+| Must-win feature | **Best stop order**, meaning least drive time |
+| Navigation | **Turn-by-turn directions inside the app**, no hand-off to another maps app |
+| Day changes | **One-tap reorder of remaining stops** from the current location |
+| Reports | **Sent to a boss/office after each stop**, via the phone's own text/email |
+| ORS API key | **Each user enters their own**; revisit before anyone else gets the app |
 
 These were chosen to keep the MVP cheap, simple, and shippable. Do not reopen
 them without explicit discussion.
@@ -60,17 +67,23 @@ report for every stop — all without leaving the app.
 
 - **Route Builder**: add stops by address; each stop auto-geocodes and can carry
   user-defined custom fields (e.g. gate code, dog in yard, invoice #).
-- **Route Optimization**: one tap produces the optimized stop order from ORS's
-  vehicle-routing solver.
-- **Optimization Settings**: Fastest, Shortest, Avoid Tolls, Avoid Highways, and
-  optional per-stop time windows.
-- **Optimized Route View**: map + numbered stop list with tap-to-navigate;
-  re-optimize anytime.
+- **Route Optimization**: one tap produces the stop order with the least drive
+  time from ORS's vehicle-routing solver.
+- **Optimized Route View**: map + numbered stop list; tap a stop to navigate.
+- **In-App Navigation**: turn-by-turn directions inside the app: route line, live position,
+  next-turn instruction, voice prompts, and rerouting after a missed turn. No live
+  traffic. Do not hand off to Google Maps/Waze.
+- **Reorder Remaining Stops**: when a stop is added or cancelled mid-day, one tap
+  keeps finished stops and re-optimizes the rest from the current location. Needs
+  signal; the existing order stays usable without it.
 - **Recurring Schedules**: save a route as a template with Weekly or Bi-Weekly
   recurrence; regenerate the stop list on schedule.
 - **Stop Execution & Report**: open a stop to see notes, then complete a report
   with photo upload + free text, pre-filled from an editable **Report Preset**
   the user defines once.
+- **Report Sending**: after each stop, open a pre-filled text/email with the
+  report and photos for the worker to send. Unsent reports stay marked "not sent".
+- **API Key Setup**: the user enters their own ORS key once; it stays on the device.
 - **Offline tolerance**: route data and reports persist locally so the worker is
   not stranded without signal.
 
@@ -78,7 +91,8 @@ report for every stop — all without leaving the app.
 
 ## 5. Out of scope for MVP (deferred)
 
-- Live traffic and mid-route re-optimization. **Important caveat:** ORS uses
+- Shortest, Avoid Tolls, Avoid Highways, and per-stop time windows.
+- Live traffic and automatic (traffic-triggered) re-optimization. **Important caveat:** ORS uses
   OpenStreetMap data and has **no real-time traffic**. Live traffic is a v2
   concern (needs Google/Mapbox traffic or a hybrid) and must NOT block MVP.
 - Customer portal, payments, and the boss/worker portal.
@@ -89,11 +103,10 @@ report for every stop — all without leaving the app.
 
 ## 6. Optimization settings (detail)
 
-- **Fastest**: minimize total duration (default).
-- **Shortest**: minimize total distance.
-- **Avoid Tolls / Avoid Highways**: routing penalties passed to the solver.
-- **Time Windows**: earliest/latest arrival per stop (soft or hard) → VRP solver.
-- **Vehicle profile**: driving-car by default; extensible later to bike/foot.
+- **Fastest**: minimize total drive time. The only mode in the MVP.
+- **Vehicle profile**: driving-car.
+- **Deferred**: Shortest, Avoid Tolls, Avoid Highways, time windows. Verify ORS
+  optimization support for each before scheduling it.
 
 ---
 
@@ -104,7 +117,8 @@ report for every stop — all without leaving the app.
   key/value), defaultReportPresetId.
 - **ReportPreset**: id, name, fields[] (user-authored: text | photo | checkbox | number).
 - **RouteInstance**: id, templateId, date, orderedStops[], status (planned | active | done).
-- **StopReport**: id, stopId, photos[], answers{} (keyed by preset field), timestamp, note.
+- **StopReport**: id, stopId, photos[], answers{} (keyed by preset field), timestamp, note,
+  sendStatus (not sent | sent).
 - **CustomField / PresetField**: the generic mechanism that makes the app fit any
   business model. Design for this up front — it is not an afterthought.
 
@@ -115,9 +129,9 @@ report for every stop — all without leaving the app.
 - **Maps & optimization**: OpenRouteService — geocoding + routing + `/optimization`
   VRP endpoint. Start on the public API; self-host the Docker image later for
   cost/scale.
-- **Client**: mobile-first. A PWA or React Native so it installs like an app and
-  works offline.
-- **Storage**: local-first (SQLite / IndexedDB) for routes, reports, photos. Add a
+- **Client**: Android app. Framework not chosen yet; it must support GPS tracking
+  and voice prompts while driving.
+- **Storage**: local-first (on-device database, e.g. SQLite) for routes, reports, photos. Add a
   lightweight backend only when sync/portals arrive.
 - **Photos**: stored locally, optional backup when online.
 
@@ -125,11 +139,15 @@ report for every stop — all without leaving the app.
 
 ## 9. Phased roadmap
 
-- **MVP** (this repo's first build): driver app — optimize, report, recurring templates.
+- **MVP** (this repo's first build): driver app. Build order:
+  1. Enter stops, optimize, view on map, mark done, reorder remaining stops.
+  2. In-app navigation.
+  3. Photo reports and sending.
+  4. Recurring templates.
 - **v2**: live traffic on active route; weather check + manual cancel/reschedule
   drafts; automated SMS via Twilio with consent/opt-out.
 - **v3**: customer portal + payments (Stripe); boss portal (push routes to workers,
-  view reports); mid-route re-optimization; automated voice calls **last**, with
+  view reports); automatic traffic-triggered re-optimization; automated voice calls **last**, with
   full TCPA compliance.
 
 ---
@@ -137,7 +155,7 @@ report for every stop — all without leaving the app.
 ## 10. Definition of Done (MVP)
 
 - A user can create a recurring route, optimize it, drive it, and file a photo
-  report for every stop without leaving the app.
+  report for every stop without leaving the app, except to send the report.
 - The route rebuilds correctly when stops or settings change.
 - Reports survive an app restart and offline gaps.
 - The UI is usable by a first-time user with no tutorial.
@@ -146,10 +164,12 @@ report for every stop — all without leaving the app.
 
 ## 11. Open questions (still need answers before/while building)
 
-1. Single platform first (iOS / Android / web) or cross-platform from day one?
-2. Do reports need to leave the device (email/export) in MVP, or is local enough?
-3. Hard vs soft time windows for the first optimization pass?
-4. Is an account/login required for MVP, or is device-local storage sufficient?
+1. Which Android framework and map/navigation library?
+2. Does the public ORS free tier cover daily optimization plus navigation reroutes?
+3. Does the boss/office prefer text or email, and to which contact?
+
+Answered: Android only; reports are sent after each stop; no time windows in the
+MVP; no account, device-local storage.
 
 ---
 
@@ -158,13 +178,14 @@ report for every stop — all without leaving the app.
 The full PRD lives in Google Docs (editable, formatted):
 https://docs.google.com/document/d/12bY4NsDW3UVye7PUMlfb8ukv0hnGI6yZn-x3ELnIrME/edit
 
-A plain-text copy is kept in this repo at `docs/PRD.md` for safe keeping.
+A plain-text copy is kept in this repo at `docs/PRD.md`. The repo copy has newer
+MVP decisions that have not been applied to the Google Doc yet.
 
 ---
 
 ## 13. How to work in this repo
 
-- Branch: work happens on `arena/6d52bc0f-routing-app` (do not switch branches).
+- Branch: start from `main`; the original `arena/6d52bc0f-routing-app` is merged.
 - Keep `CLAUDE.md` in sync with any new product decisions.
 - No code has been written yet — this is pre-build planning. When starting
   implementation, begin with the MVP scope in section 4 and the data model in
