@@ -11,5 +11,6 @@ into the fastest daily route and lets the worker document each visit.
 
 ## Status
 
-Pre-build planning. MVP scope, data model, and roadmap are defined in the docs
-above. No application code has been written yet.
+Testing the riskiest idea first: `phone-test/` checks that the app can reopen itself
+over Google Maps on arrival. The real app has not been started. Scope, data model,
+and roadmap are in the docs above.

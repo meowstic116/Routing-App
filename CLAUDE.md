@@ -200,7 +200,7 @@ MVP decisions that have not been applied to the Google Doc yet.
   its Google Navigation SDK recommendation is superseded by section 2.
 - Branch: start from `main`; the original `arena/6d52bc0f-routing-app` is merged.
 - Keep `CLAUDE.md` in sync with any new product decisions.
-- No code has been written yet — this is pre-build planning. When starting
-  implementation, begin with the MVP scope in section 4 and the data model in
+- `phone-test/` is the throwaway build step 0 app; it still needs a real-phone test.
+  The real app has not been started. When starting it, begin with the MVP scope in section 4 and the data model in
   section 7.
 - Prefer "stupid simple" over feature-rich. When in doubt, cut scope, not clarity.
